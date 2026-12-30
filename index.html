@@ -1,0 +1,2443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>dlicom — New Year 2027 Postcard Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=DM+Serif+Display:ital@0;1&family=Dancing+Script:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-app: #090d16;
+      --bg-pane: #0f1522;
+      --bg-sidebar: #121826;
+      --bg-card-ui: #1a2234;
+      --bg-input: #0e1420;
+      --border-ui: #273248;
+      --text-ui: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --gold: #f59e0b;
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --card-w: 780px;
+      --card-h: 520px;
+      --showcase-pad: 34px;
+      --showcase-gap: 28px;
+      --showcase-w: 848px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-ui);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* ========== LAYOUT SHELL (Desktop Right Sidebar) ========== */
+    .app-shell {
+      display: flex;
+      flex-direction: row;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .preview-pane {
+      flex: 1;
+      min-width: 0;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(59, 130, 246, 0.12), transparent 36%),
+        radial-gradient(circle at 80% 90%, rgba(245, 158, 11, 0.08), transparent 36%),
+        var(--bg-pane);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 24px 40px;
+    }
+
+    .preview-topbar {
+      width: 100%;
+      max-width: 848px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      display: block;
+      width: 54px;
+      height: 34px;
+      object-fit: cover;
+      object-position: center;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .topbar-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-ui);
+      padding: 6px 11px;
+      border-radius: 999px;
+    }
+
+    .stage-scaler-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      position: relative;
+    }
+
+    .stage-height-box {
+      position: relative;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* ========== SHOWCASE WRAPPER (Matches Canvas 848 x 1136) ========== */
+    .showcase {
+      width: var(--showcase-w);
+      height: 1136px;
+      padding: var(--showcase-pad);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--showcase-gap);
+      transform-origin: top center;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.55);
+      position: relative;
+      overflow: hidden;
+      transition: background 0.25s ease;
+    }
+
+    .showcase.backdrop-navy {
+      background:
+        radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.22), transparent 36%),
+        radial-gradient(circle at 86% 84%, rgba(245, 158, 11, 0.18), transparent 40%),
+        linear-gradient(145deg, #0d1b3e 0%, #0b1224 55%, #162447 100%);
+    }
+
+    .showcase.backdrop-red {
+      background:
+        radial-gradient(circle at 15% 20%, rgba(255, 255, 255, 0.08), transparent 45%),
+        linear-gradient(160deg, #b91c1c 0%, #dc2626 52%, #991b1b 100%);
+    }
+
+    .showcase.backdrop-emerald {
+      background:
+        radial-gradient(circle at 80% 15%, rgba(250, 204, 21, 0.16), transparent 40%),
+        linear-gradient(160deg, #064e3b 0%, #0f5132 55%, #022c22 100%);
+    }
+
+    .showcase.backdrop-slate {
+      background:
+        linear-gradient(160deg, #e2e8f0 0%, #cbd5e1 100%);
+    }
+
+    .showcase-snow {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.72;
+      z-index: 0;
+      background-image:
+        radial-gradient(2px 2px at 40px 60px, #fff, transparent),
+        radial-gradient(2.5px 2.5px at 160px 140px, #fff, transparent),
+        radial-gradient(1.8px 1.8px at 290px 45px, rgba(255,255,255,0.85), transparent),
+        radial-gradient(2.2px 2.2px at 420px 210px, #fff, transparent),
+        radial-gradient(1.6px 1.6px at 580px 90px, #fff, transparent),
+        radial-gradient(2.8px 2.8px at 720px 180px, rgba(255,255,255,0.9), transparent),
+        radial-gradient(2px 2px at 120px 320px, #fff, transparent),
+        radial-gradient(2.4px 2.4px at 780px 380px, #fff, transparent),
+        radial-gradient(1.8px 1.8px at 60px 510px, rgba(255,255,255,0.8), transparent),
+        radial-gradient(2.2px 2.2px at 740px 610px, #fff, transparent),
+        radial-gradient(1.6px 1.6px at 230px 760px, #fff, transparent),
+        radial-gradient(2.6px 2.6px at 660px 840px, #fff, transparent),
+        radial-gradient(2px 2px at 140px 980px, #fff, transparent),
+        radial-gradient(2.4px 2.4px at 510px 1070px, rgba(255,255,255,0.85), transparent);
+      background-size: 848px 1136px;
+    }
+
+    .showcase.no-snow .showcase-snow {
+      display: none;
+    }
+
+    /* ========== POSTCARD COMMON ========== */
+    .postcard {
+      width: 780px;
+      height: 520px;
+      position: relative;
+      z-index: 1;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.36);
+      user-select: none;
+    }
+
+    /* ========== FRONT POSTCARD ========== */
+    .front-card {
+      background: #0e172a;
+      border: 10px solid #fdfbf7;
+    }
+
+    .front-bg-wrap {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #0f172a;
+    }
+
+    .front-bg-img {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform-origin: center center;
+      pointer-events: none;
+    }
+
+    .front-scrim {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .front-overlay {
+      position: absolute;
+      left: 30px;
+      right: 30px;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .front-headline {
+      line-height: 1.04;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .front-subtitle {
+      margin-top: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: none;
+      opacity: 0.94;
+    }
+
+    .front-overlay.has-shadow .front-headline,
+    .front-overlay.has-shadow .front-subtitle {
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.58), 0 2px 5px rgba(0, 0, 0, 0.45);
+    }
+
+    /* ========== BACK POSTCARD ========== */
+    .back-card {
+      padding: 14px;
+      background-color: #f9f3e8;
+      color: #26201a;
+    }
+
+    /* Border Themes */
+    .back-card.border-airmail {
+      background:
+        repeating-linear-gradient(
+          -45deg,
+          #dc2626 0px, #dc2626 16px,
+          #fdfbf7 16px, #fdfbf7 28px,
+          #1d4ed8 28px, #1d4ed8 44px,
+          #fdfbf7 44px, #fdfbf7 56px
+        );
+    }
+
+    .back-card.border-striped {
+      background:
+        repeating-linear-gradient(
+          -45deg,
+          #e11d48 0px, #e11d48 18px,
+          #fef3c7 18px, #fef3c7 36px
+        );
+    }
+
+    .back-card.border-gold {
+      background: linear-gradient(135deg, #b45309, #f59e0b, #fde68a, #d97706, #b45309);
+    }
+
+    .back-card.border-minimal {
+      background: #fdfbf7;
+      padding: 10px;
+    }
+
+    .back-paper {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      border-radius: 3px;
+      overflow: hidden;
+      padding: 20px 28px 18px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .back-paper.paper-cream {
+      background: #fbf5e9;
+      background-image:
+        radial-gradient(rgba(139, 108, 66, 0.08) 1px, transparent 0),
+        radial-gradient(rgba(139, 108, 66, 0.05) 1px, transparent 0);
+      background-size: 26px 26px;
+      background-position: 0 0, 13px 13px;
+    }
+
+    .back-paper.paper-parchment {
+      background: #eadbc1;
+      background-image:
+        radial-gradient(rgba(110, 74, 34, 0.12) 1px, transparent 0),
+        linear-gradient(180deg, rgba(255,255,255,0.22), rgba(139,94,43,0.12));
+      background-size: 20px 20px, 100% 100%;
+    }
+
+    .back-paper.paper-white {
+      background: #ffffff;
+    }
+
+    .back-card.border-gold .back-paper {
+      box-shadow: inset 0 0 0 2px rgba(180, 83, 9, 0.45);
+    }
+
+    .back-card.border-minimal .back-paper {
+      box-shadow: inset 0 0 0 2px #cbd5e1;
+    }
+
+    /* Row 1: Top Header + Stamp Zone */
+    .back-top-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      height: 192px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .postcard-heading-col {
+      width: 392px;
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .postcard-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: #64748b;
+      margin-bottom: 4px;
+    }
+
+    .postcard-title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-weight: 800;
+      line-height: 0.94;
+      letter-spacing: 0.02em;
+      color: #1e293b;
+      word-break: break-word;
+    }
+
+    .postcard-tagline {
+      margin-top: 8px;
+      font-family: 'Caveat', cursive;
+      font-size: 26px;
+      font-weight: 700;
+      color: #b91c1c;
+      line-height: 1;
+    }
+
+    .pin-boxes {
+      display: flex;
+      gap: 7px;
+      margin-top: 14px;
+    }
+
+    .pin-box {
+      width: 24px;
+      height: 28px;
+      border: 1.5px solid rgba(51, 65, 85, 0.55);
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.45);
+    }
+
+    .stamp-zone-guide {
+      width: 298px;
+      height: 174px;
+      border: 2px dashed rgba(100, 116, 139, 0.35);
+      border-radius: 10px;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 8px;
+      pointer-events: none;
+    }
+
+    .stamp-zone-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(100, 116, 139, 0.55);
+    }
+
+    .postmark-svg {
+      position: absolute;
+      left: -34px;
+      top: 18px;
+      width: 148px;
+      height: 68px;
+      opacity: 0.42;
+      pointer-events: none;
+      transform: rotate(-8deg);
+    }
+
+    /* Row 2: Divider */
+    .back-divider {
+      height: 2px;
+      background: linear-gradient(90deg, rgba(30,41,59,0.08), rgba(30,41,59,0.34), rgba(30,41,59,0.08));
+      margin: 6px 0 12px;
+      flex-shrink: 0;
+    }
+
+    /* Row 3: FROM / TO directly under divider */
+    .back-fromto-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .fromto-field {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      border-bottom: 1.8px solid rgba(51, 65, 85, 0.45);
+      padding-bottom: 4px;
+    }
+
+    .fromto-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #475569;
+      flex-shrink: 0;
+    }
+
+    .fromto-value {
+      font-family: 'Caveat', cursive;
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 1;
+      color: #0f172a;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Row 4: Special Message directly below FROM/TO */
+    .back-message-section {
+      flex: 1;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .msg-ruled-box {
+      flex: 1;
+      position: relative;
+      line-height: 36px;
+      font-size: 26px;
+      padding: 0 2px;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 34.5px,
+        rgba(51, 65, 85, 0.28) 34.5px,
+        rgba(51, 65, 85, 0.28) 36px
+      );
+      color: #1e293b;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow: hidden;
+    }
+
+    /* ========== INTERACTIVE STAMPS LAYER ========== */
+    .stamps-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .stamp-item {
+      position: absolute;
+      pointer-events: auto;
+      cursor: grab;
+      transform-origin: center center;
+      touch-action: none;
+    }
+
+    .stamp-item:active {
+      cursor: grabbing;
+    }
+
+    .stamp-item img {
+      display: block;
+      width: 100%;
+      height: auto;
+      pointer-events: none;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.26));
+    }
+
+    .stamp-item.selected {
+      outline: 2px dashed #3b82f6;
+      outline-offset: 4px;
+      border-radius: 4px;
+      z-index: 50;
+    }
+
+    .stamp-resize-handle {
+      display: none;
+      position: absolute;
+      right: -11px;
+      bottom: -11px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 2.5px solid #fff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      cursor: nwse-resize;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .stamp-item.selected .stamp-resize-handle {
+      display: flex;
+    }
+
+    .stamp-toolbar {
+      display: none;
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      top: -42px;
+      background: rgba(15, 23, 42, 0.94);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 4px 6px;
+      gap: 4px;
+      align-items: center;
+      white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      z-index: 60;
+    }
+
+    .stamp-item.toolbar-below .stamp-toolbar {
+      top: auto;
+      bottom: -42px;
+    }
+
+    .stamp-item.selected .stamp-toolbar {
+      display: flex;
+    }
+
+    .st-btn {
+      border: none;
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.15s;
+    }
+
+    .st-btn:hover { background: rgba(59, 130, 246, 0.7); }
+    .st-btn.del:hover { background: #dc2626; }
+
+    /* ========== RIGHT SIDEBAR ========== */
+    .sidebar {
+      width: 390px;
+      flex-shrink: 0;
+      height: 100vh;
+      background: var(--bg-sidebar);
+      border-left: 1px solid var(--border-ui);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-header {
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid var(--border-ui);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sidebar-header h2 {
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #e2e8f0;
+    }
+
+    .load-pack-btn {
+      border: 1px solid rgba(59, 130, 246, 0.5);
+      background: rgba(59, 130, 246, 0.14);
+      color: #93c5fd;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .load-pack-btn:hover {
+      background: rgba(59, 130, 246, 0.28);
+      color: #fff;
+    }
+
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border-bottom: 1px solid var(--border-ui);
+      background: #0d121d;
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 11px 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: 0.15s;
+    }
+
+    .tab-btn:hover { color: #e2e8f0; }
+
+    .tab-btn.active {
+      color: #60a5fa;
+      border-bottom-color: #3b82f6;
+      background: rgba(59, 130, 246, 0.07);
+    }
+
+    .sidebar-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    .panel-box {
+      background: var(--bg-card-ui);
+      border: 1px solid var(--border-ui);
+      border-radius: 12px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .box-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+
+    .field-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: #60a5fa;
+    }
+
+    .text-input, .select-input, .textarea-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-ui);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 13px;
+      color: #f8fafc;
+      outline: none;
+      transition: border 0.15s;
+    }
+
+    .text-input:focus, .select-input:focus, .textarea-input:focus {
+      border-color: var(--accent);
+    }
+
+    .textarea-input {
+      resize: vertical;
+      min-height: 92px;
+      line-height: 1.45;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #3b82f6;
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .btn-row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .btn-row.cols-2 { grid-template-columns: repeat(2, 1fr); }
+
+    .chip-btn {
+      border: 1px solid var(--border-ui);
+      background: var(--bg-input);
+      color: #cbd5e1;
+      padding: 7px 6px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+      text-align: center;
+    }
+
+    .chip-btn:hover { border-color: #475569; color: #fff; }
+    .chip-btn.active {
+      background: rgba(59, 130, 246, 0.2);
+      border-color: #3b82f6;
+      color: #93c5fd;
+    }
+
+    /* 2x2 Background Grid (STRICTLY 4) */
+    .bg-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .bg-thumb {
+      border: 2px solid var(--border-ui);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--bg-input);
+      cursor: pointer;
+      transition: 0.15s;
+      position: relative;
+      text-align: left;
+    }
+
+    .bg-thumb img {
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      object-fit: cover;
+      display: block;
+    }
+
+    .bg-thumb-meta {
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .bg-thumb.active {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+    }
+
+    /* 3 Stamps Feed Grid (STRICTLY 3) */
+    .stamp-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+    }
+
+    .stamp-card-btn {
+      border: 1.5px solid var(--border-ui);
+      background: #0d1422;
+      border-radius: 10px;
+      padding: 8px 6px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s;
+      position: relative;
+    }
+
+    .stamp-card-btn:hover {
+      border-color: #60a5fa;
+      transform: translateY(-1px);
+    }
+
+    .stamp-card-btn img {
+      width: 100%;
+      height: 82px;
+      object-fit: contain;
+    }
+
+    .stamp-card-btn span {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      background: #f59e0b;
+    }
+
+    .status-dot.loaded {
+      background: var(--ok);
+    }
+
+    .swatches {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.22);
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+
+    .swatch:hover { transform: scale(1.1); }
+    .swatch.active {
+      border-color: #fff;
+      box-shadow: 0 0 0 2px #3b82f6;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #3b82f6;
+      cursor: pointer;
+    }
+
+    .primary-btn {
+      width: 100%;
+      border: none;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.3);
+    }
+
+    .primary-btn:hover { filter: brightness(1.08); }
+
+    .secondary-btn {
+      width: 100%;
+      border: 1px solid var(--border-ui);
+      background: var(--bg-input);
+      color: #e2e8f0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .secondary-btn:hover { border-color: #475569; background: #161f33; }
+
+    .helper-note {
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-ui);
+      padding: 9px 11px;
+      border-radius: 8px;
+    }
+
+    .helper-note code {
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.12);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 999;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* ========== MOBILE FALLBACK ========== */
+    @media (max-width: 767px) {
+      .app-shell {
+        flex-direction: column;
+        height: auto;
+        overflow: visible;
+      }
+      .preview-pane {
+        height: auto;
+        overflow: visible;
+        padding: 14px 12px 20px;
+      }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        border-left: none;
+        border-top: 1px solid var(--border-ui);
+      }
+      .sidebar-body {
+        max-height: none;
+        overflow: visible;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ========== LEFT LIVE PREVIEW PANE ========== -->
+    <main class="preview-pane" id="previewPane">
+      <div class="preview-topbar">
+        <div class="brand-badge">
+          <img class="brand-logo" src="dlicom-logo.png" alt="Dlicom logo" />
+          <div class="brand-title">POST CARD DLICOM</div>
+        </div>
+      </div>
+
+      <div class="stage-scaler-wrap">
+        <div class="stage-height-box" id="stageHeightBox">
+          <div class="showcase backdrop-navy" id="showcase">
+            <div class="showcase-snow"></div>
+
+            <!-- FRONT POSTCARD -->
+            <section class="postcard front-card" id="frontCard" aria-label="Front Postcard">
+              <div class="front-bg-wrap">
+                <img class="front-bg-img" id="frontBgImg" alt="Front postcard artwork" />
+              </div>
+              <div class="front-scrim" id="frontScrim"></div>
+              <div class="front-overlay has-shadow" id="frontOverlay">
+                <div class="front-headline" id="frontHeadline">HAPPY NEW YEAR</div>
+                <div class="front-subtitle" id="frontSubtitle">2027 loading… new chapter, new energy.</div>
+              </div>
+            </section>
+
+            <!-- BACK POSTCARD -->
+            <section class="postcard back-card border-airmail" id="backCard" aria-label="Back Postcard">
+              <div class="back-paper paper-cream" id="backPaper">
+                <!-- 1. TOP ROW: BIG POSTCARD + LARGE STAMP ZONE -->
+                <div class="back-top-row">
+                  <div class="postcard-heading-col">
+                    <div class="postcard-kicker" id="postcardKicker">DLICOM • SPECIAL EDITION</div>
+                    <div class="postcard-title" id="postcardTitle" style="font-size: 62px;">POSTCARD</div>
+                    <div class="postcard-tagline" id="postcardTagline">Cheers to 2027!</div>
+                    <div class="pin-boxes" id="pinBoxes" aria-hidden="true">
+                      <div class="pin-box"></div>
+                      <div class="pin-box"></div>
+                      <div class="pin-box"></div>
+                      <div class="pin-box"></div>
+                      <div class="pin-box"></div>
+                      <div class="pin-box"></div>
+                    </div>
+                  </div>
+
+                  <div class="stamp-zone-guide" id="stampZoneGuide">
+                    <svg class="postmark-svg" viewBox="0 0 180 80" fill="none">
+                      <circle cx="42" cy="40" r="28" stroke="#334155" stroke-width="2"/>
+                      <circle cx="42" cy="40" r="21" stroke="#334155" stroke-width="1.2"/>
+                      <text x="42" y="37" text-anchor="middle" fill="#334155" font-family="Space Mono, monospace" font-size="8" font-weight="700">DLICOM</text>
+                      <text x="42" y="48" text-anchor="middle" fill="#334155" font-family="Space Mono, monospace" font-size="7">2027</text>
+                      <path d="M74 26 Q94 18 114 26 T154 26 T178 26" stroke="#334155" stroke-width="1.6"/>
+                      <path d="M74 36 Q94 28 114 36 T154 36 T178 36" stroke="#334155" stroke-width="1.6"/>
+                      <path d="M74 46 Q94 38 114 46 T154 46 T178 46" stroke="#334155" stroke-width="1.6"/>
+                      <path d="M74 56 Q94 48 114 56 T154 56 T178 56" stroke="#334155" stroke-width="1.6"/>
+                    </svg>
+                    <span class="stamp-zone-label">Stamp Zone</span>
+                  </div>
+                </div>
+
+                <!-- 2. DIVIDER -->
+                <div class="back-divider"></div>
+
+                <!-- 3. FROM / TO -->
+                <div class="back-fromto-row">
+                  <div class="fromto-field">
+                    <span class="fromto-label">FROM:</span>
+                    <span class="fromto-value" id="displayFrom">Sarim</span>
+                  </div>
+                  <div class="fromto-field">
+                    <span class="fromto-label">TO:</span>
+                    <span class="fromto-value" id="displayTo">Eren</span>
+                  </div>
+                </div>
+
+                <!-- 4. SPECIAL MESSAGE DIRECTLY UNDER FROM / TO -->
+                <div class="back-message-section">
+                  <div class="msg-ruled-box" id="displayMessage"></div>
+                </div>
+
+                <!-- INTERACTIVE STAMPS LAYER -->
+                <div class="stamps-layer" id="stampsLayer"></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ========== RIGHT DOCKED CONTROL SIDEBAR ========== -->
+    <aside class="sidebar" aria-label="Postcard Editor Controls">
+      <div class="sidebar-header">
+        <h2>Studio Controls</h2>
+        <button class="load-pack-btn" id="randomizeBtn" type="button">Randomize</button>
+      </div>
+
+      <nav class="tabs-bar" role="tablist">
+        <button class="tab-btn active" data-tab="front" type="button">Front</button>
+        <button class="tab-btn" data-tab="style" type="button">Style</button>
+        <button class="tab-btn" data-tab="stamps" type="button">Stamps</button>
+        <button class="tab-btn" data-tab="text" type="button">Text</button>
+        <button class="tab-btn" data-tab="export" type="button">Export</button>
+      </nav>
+
+      <div class="sidebar-body">
+        <!-- TAB 1: FRONT -->
+        <div class="tab-panel active" id="tab-front">
+          <div class="panel-box">
+            <div class="box-title">
+              <span>Front Backgrounds</span>
+              <span style="font-size:10px;color:#94a3b8;">Choose or upload</span>
+            </div>
+            <div class="bg-grid" id="bgGrid"></div>
+            <input type="file" id="customBgInput" accept="image/*" hidden />
+          </div>
+
+          <div class="panel-box">
+            <div class="box-title"><span>Image Framing</span></div>
+            <div>
+              <div class="field-label"><span>Zoom</span><span class="field-val" id="valBgZoom">1.00×</span></div>
+              <input type="range" id="bgZoom" min="1" max="2.2" step="0.02" value="1" />
+            </div>
+            <div>
+              <div class="field-label"><span>Pan X</span><span class="field-val" id="valBgPanX">0%</span></div>
+              <input type="range" id="bgPanX" min="-35" max="35" step="1" value="0" />
+            </div>
+            <div>
+              <div class="field-label"><span>Pan Y</span><span class="field-val" id="valBgPanY">0%</span></div>
+              <input type="range" id="bgPanY" min="-35" max="35" step="1" value="0" />
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <div class="box-title"><span>Front Greeting: HAPPY NEW YEAR</span></div>
+            <div>
+              <div class="field-label"><span>Move Text Up / Down</span><span class="field-val" id="valFrontY">15%</span></div>
+              <input type="range" id="frontY" min="5" max="95" step="1" value="15" />
+            </div>
+
+            <div>
+              <div class="field-label"><span>Background Blur</span><span class="field-val" id="valFrontBlur">0px</span></div>
+              <input type="range" id="frontBlur" min="0" max="12" step="1" value="0" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: STYLE -->
+        <div class="tab-panel" id="tab-style">
+          <div class="panel-box">
+            <div class="box-title"><span>Back Card Border</span></div>
+            <div class="btn-row cols-2" id="borderBtns">
+              <button class="chip-btn active" data-border="airmail" type="button">Airmail</button>
+              <button class="chip-btn" data-border="striped" type="button">Festive Striped</button>
+              <button class="chip-btn" data-border="gold" type="button">dlicom Gold</button>
+              <button class="chip-btn" data-border="minimal" type="button">Minimal Clean</button>
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <div class="box-title"><span>Paper Texture</span></div>
+            <div class="btn-row cols-3" id="paperBtns">
+              <button class="chip-btn active" data-paper="cream" type="button">Cream</button>
+              <button class="chip-btn" data-paper="parchment" type="button">Parchment</button>
+              <button class="chip-btn" data-paper="white" type="button">Snow White</button>
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <div class="box-title"><span>Outer Showcase Backdrop</span></div>
+            <div class="btn-row cols-2" id="backdropBtns">
+              <button class="chip-btn active" data-backdrop="navy" type="button">dlicom Navy</button>
+              <button class="chip-btn" data-backdrop="red" type="button">Holiday Red</button>
+              <button class="chip-btn" data-backdrop="emerald" type="button">Pine Emerald</button>
+              <button class="chip-btn" data-backdrop="slate" type="button">Light Minimal</button>
+            </div>
+            <label class="toggle-row">
+              <span>Subtle Snow Dots</span>
+              <input type="checkbox" id="showSnow" checked />
+            </label>
+            <label class="toggle-row">
+              <span>Show PIN Boxes</span>
+              <input type="checkbox" id="showPins" checked />
+            </label>
+          </div>
+        </div>
+
+        <!-- TAB 3: STAMPS -->
+        <div class="tab-panel" id="tab-stamps">
+          <div class="panel-box">
+            <div class="box-title">
+              <span>Stamp Feed (3)</span>
+              <span style="font-size:10px;color:#94a3b8;">Click to add</span>
+            </div>
+            <div class="stamp-grid" id="stampFeedGrid"></div>
+          </div>
+
+          <div class="panel-box" id="selectedStampBox">
+            <div class="box-title">
+              <span>Selected Stamp</span>
+              <span id="selectedStampLabel" style="font-size:10.5px;color:#60a5fa;">None selected</span>
+            </div>
+            <div>
+              <div class="field-label"><span>Small ↔ Big</span><span class="field-val" id="valStampSize">120px</span></div>
+              <input type="range" id="stampSizeSlider" min="60" max="260" step="2" value="120" disabled />
+            </div>
+            <div class="btn-row" id="stampSizePresets">
+              <button class="chip-btn" data-size="85" type="button">S</button>
+              <button class="chip-btn" data-size="120" type="button">M</button>
+              <button class="chip-btn" data-size="155" type="button">L</button>
+              <button class="chip-btn" data-size="195" type="button">XL</button>
+            </div>
+            <div>
+              <div class="field-label"><span>Rotation</span><span class="field-val" id="valStampRot">0°</span></div>
+              <input type="range" id="stampRotSlider" min="-35" max="35" step="1" value="0" disabled />
+            </div>
+            <div class="btn-row cols-2">
+              <button class="secondary-btn" id="duplicateStampBtn" type="button" disabled>Duplicate</button>
+              <button class="secondary-btn" id="deleteStampBtn" type="button" style="color:#fca5a5;" disabled>Remove</button>
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <div class="box-title"><span>All Stamps Controls</span></div>
+            <div>
+              <div class="field-label"><span>Resize All Stamps</span><span class="field-val" id="valAllSize">120px</span></div>
+              <input type="range" id="resizeAllSlider" min="65" max="210" step="2" value="120" />
+            </div>
+            <div class="btn-row cols-2">
+              <button class="secondary-btn" id="resetStampsBtn" type="button">Reset Default 3</button>
+              <button class="secondary-btn" id="clearStampsBtn" type="button">Clear All</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: TEXT -->
+        <div class="tab-panel" id="tab-text">
+          <div class="panel-box">
+            <div class="box-title"><span>POSTCARD Heading</span></div>
+            <input class="text-input" id="kickerInput" type="text" value="DLICOM • SPECIAL EDITION" placeholder="Top small label" />
+            <input class="text-input" id="postcardTitleInput" type="text" value="POSTCARD" placeholder="Big heading" />
+            <input class="text-input" id="taglineInput" type="text" value="Cheers to 2027!" placeholder="Tagline below heading" />
+            <div>
+              <div class="field-label"><span>POSTCARD Size</span><span class="field-val" id="valPostcardSize">62px</span></div>
+              <input type="range" id="postcardSize" min="38" max="88" step="1" value="62" />
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <div class="box-title"><span>Sender & Recipient</span></div>
+            <div class="btn-row cols-2" style="gap:10px;">
+              <div>
+                <div class="field-label"><span>From</span></div>
+                <input class="text-input" id="fromInput" type="text" value="Sarim" />
+              </div>
+              <div>
+                <div class="field-label"><span>To</span></div>
+                <input class="text-input" id="toInput" type="text" value="Eren" />
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <div class="box-title"><span>Special Message (Under From/To)</span></div>
+            <select class="select-input" id="messagePreset">
+              <option value="custom">Write your own</option>
+              <option value="May 2027 bring greener candles, fewer rugs, and big wins with dlicom.">May 2027 bring greener candles, fewer rugs, and big wins with dlicom.</option>
+              <option value="New year, same diamond hands. Built for 2027 on dlicom.">New year, same diamond hands. Built for 2027 on dlicom.</option>
+              <option value="Stamps sent, vibes verified on-chain. Happy New Year 2027 from the dlicom fam.">Stamps sent, vibes verified on-chain. Happy New Year 2027 from the dlicom fam.</option>
+              <option value="Less noise, more shipping. Cheers to what dlicom brings in 2027.">Less noise, more shipping. Cheers to what dlicom brings in 2027.</option>
+            </select>
+            <textarea class="textarea-input" id="messageInput">Wishing you an amazing New Year 2027 filled with creativity, good vibes, and big wins ahead! Here's to another awesome year with the dlicom fam.</textarea>
+            <div>
+              <div class="field-label"><span>Message Font</span></div>
+              <select class="select-input" id="messageFont">
+                <option value="'Caveat', cursive">Caveat (Handwritten)</option>
+                <option value="'Dancing Script', cursive">Dancing Script (Brush)</option>
+                <option value="'Playfair Display', Georgia, serif">Playfair Display (Serif)</option>
+                <option value="'Plus Jakarta Sans', sans-serif">Plus Jakarta Sans (Clean)</option>
+              </select>
+            </div>
+            <div>
+              <div class="field-label"><span>Message Size</span><span class="field-val" id="valMsgSize">26px</span></div>
+              <input type="range" id="msgSize" min="18" max="34" step="1" value="26" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: EXPORT -->
+        <div class="tab-panel" id="tab-export">
+          <div class="panel-box">
+            <div class="box-title"><span>Download High-Res PNG (2×)</span></div>
+            <button class="primary-btn" id="exportShowcaseBtn" type="button">Download Full Showcase</button>
+            <div class="btn-row cols-2">
+              <button class="secondary-btn" id="exportFrontBtn" type="button">Front Card Only</button>
+              <button class="secondary-btn" id="exportBackBtn" type="button">Back Card Only</button>
+            </div>
+          </div>
+
+          <div class="helper-note">
+            Run using the <strong>Live Server</strong> extension so PNG export works smoothly. Add your own front image from the Front tab using <strong>Upload custom background</strong>.
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* ================================================================
+       ASSET DEFINITIONS (Strictly 4 Backgrounds + 3 Stamps)
+       ================================================================ */
+    function makeBgFallback(title, subtitle, c1, c2, accent) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="${c2}"/>
+            </linearGradient>
+          </defs>
+          <rect width="1200" height="800" fill="url(#g)"/>
+          <circle cx="960" cy="180" r="190" fill="${accent}" opacity="0.22"/>
+          <circle cx="210" cy="650" r="240" fill="#ffffff" opacity="0.1"/>
+          <path d="M0 640 Q320 550 640 620 T1200 590 V800 H0 Z" fill="#ffffff" opacity="0.22"/>
+          <rect x="440" y="325" width="320" height="150" rx="22" fill="rgba(15,23,42,0.52)" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
+          <text x="600" y="392" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="40" font-weight="800">${title}</text>
+          <text x="600" y="438" text-anchor="middle" fill="rgba(255,255,255,0.85)" font-family="Arial,sans-serif" font-size="22">${subtitle}</text>
+        </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function makeStampFallback(label, sub, bg, rim, accent) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="320" height="390" viewBox="0 0 320 390">
+          <rect x="8" y="8" width="304" height="374" rx="18" fill="${bg}" stroke="${rim}" stroke-width="10" stroke-dasharray="14 8"/>
+          <rect x="28" y="28" width="264" height="334" rx="10" fill="none" stroke="${accent}" stroke-width="4"/>
+          <circle cx="160" cy="185" r="78" fill="${accent}" opacity="0.16"/>
+          <text x="160" y="92" text-anchor="middle" fill="${rim}" font-family="Georgia,serif" font-size="30" font-weight="700">${label}</text>
+          <text x="160" y="205" text-anchor="middle" fill="${rim}" font-family="Arial,sans-serif" font-size="44" font-weight="800">dlicom</text>
+          <text x="160" y="318" text-anchor="middle" fill="${accent}" font-family="Arial,sans-serif" font-size="24" font-weight="700">${sub}</text>
+        </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    const BACKGROUNDS = [
+      { id: 'bg',  file: 'bg.png',  label: 'Snow Scene',   fallback: makeBgFallback('bg.png', 'Drop file in folder', '#4f46e5', '#0ea5e9', '#f9a8d4') },
+      { id: 'bg1', file: 'bg1.png', label: 'Fireplace',    fallback: makeBgFallback('bg1.png', 'Drop file in folder', '#065f46', '#991b1b', '#fbbf24') },
+      { id: 'bg2', file: 'bg2.png', label: 'Golden Stage', fallback: makeBgFallback('bg2.png', 'Drop file in folder', '#d97706', '#92400e', '#fef08a') },
+      { id: 'bg3', file: 'bg3.png', label: 'Night Village',fallback: makeBgFallback('bg3.png', 'Drop file in folder', '#0f172a', '#1d4ed8', '#67e8f9') }
+    ];
+
+    const STAMPS = [
+      { id: 's1', file: 's1.png', label: 'Holidays',    fallback: makeStampFallback('HOLIDAYS', 's1.png', '#fef3c7', '#b91c1c', '#15803d') },
+      { id: 's2', file: 's2.png', label: 'DLICOM Gold', fallback: makeStampFallback('DLICOM', 's2.png', '#fffbeb', '#b45309', '#15803d') },
+      { id: 's3', file: 's3.png', label: 'House',       fallback: makeStampFallback('2027', 's3.png', '#fff7ed', '#c2410c', '#166534') }
+    ];
+
+    const FRONT_GREETING = 'HAPPY NEW YEAR';
+    const FRONT_SUBTITLE = '2027 loading… new chapter, new energy.';
+
+    // Loaded asset cache: key -> { src, loaded, isFileData, imgEl, aspect }
+    const assetCache = {};
+    [...BACKGROUNDS, ...STAMPS].forEach(item => {
+      assetCache[item.id] = {
+        src: item.fallback,
+        loaded: false,
+        aspect: item.id.startsWith('s') ? 1.24 : 2 / 3,
+        imgEl: null
+      };
+    });
+
+    /* ================================================================
+       APP STATE
+       ================================================================ */
+    const state = {
+      bgId: 'bg',
+      bgZoom: 1,
+      bgPanX: 0,
+      bgPanY: 0,
+      frontY: 15,
+      frontBlur: 0,
+      border: 'airmail',
+      paper: 'cream',
+      backdrop: 'navy',
+      showSnow: true,
+      showPins: true,
+      kicker: 'DLICOM • SPECIAL EDITION',
+      postcardTitle: 'POSTCARD',
+      postcardTagline: 'Cheers to 2027!',
+      postcardSize: 62,
+      from: 'Sarim',
+      to: 'Eren',
+      message: "Wishing you an amazing New Year 2027 filled with creativity, good vibes, and big wins ahead! Here's to another awesome year with the dlicom fam.",
+      messageFont: "'Caveat', cursive",
+      msgSize: 26,
+      placedStamps: [
+        { uid: 1, assetId: 's1', x: 422, y: 26, w: 112, rot: -6 },
+        { uid: 2, assetId: 's2', x: 528, y: 22, w: 116, rot: 3 },
+        { uid: 3, assetId: 's3', x: 632, y: 38, w: 112, rot: 7 }
+      ],
+      selectedUid: null,
+      nextUid: 4,
+      previewScale: 1
+    };
+
+    /* ================================================================
+       DOM REFERENCES
+       ================================================================ */
+    const $ = id => document.getElementById(id);
+    const previewPane = $('previewPane');
+    const stageHeightBox = $('stageHeightBox');
+    const showcase = $('showcase');
+    const frontCard = $('frontCard');
+    const frontBgImg = $('frontBgImg');
+    const frontScrim = $('frontScrim');
+    const frontOverlay = $('frontOverlay');
+    const frontHeadlineEl = $('frontHeadline');
+    const frontSubtitleEl = $('frontSubtitle');
+    const backCard = $('backCard');
+    const backPaper = $('backPaper');
+    const postcardKicker = $('postcardKicker');
+    const postcardTitle = $('postcardTitle');
+    const postcardTagline = $('postcardTagline');
+    const pinBoxes = $('pinBoxes');
+    const displayFrom = $('displayFrom');
+    const displayTo = $('displayTo');
+    const displayMessage = $('displayMessage');
+    const stampsLayer = $('stampsLayer');
+    const stampZoneGuide = $('stampZoneGuide');
+
+    let toastTimer;
+    function showToast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    /* ================================================================
+       LOAD IMAGES (Relative Path + Manual File Picker Fallback)
+       ================================================================ */
+    function loadImageSrc(id, src, isRealFile) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          assetCache[id] = {
+            src,
+            loaded: isRealFile,
+            aspect: img.naturalHeight && img.naturalWidth ? img.naturalHeight / img.naturalWidth : assetCache[id].aspect,
+            imgEl: img
+          };
+          resolve(true);
+        };
+        img.onerror = () => resolve(false);
+        img.src = src;
+      });
+    }
+
+    async function initAssets() {
+      // Pre-warm fallback Image objects for canvas export
+      await Promise.all([...BACKGROUNDS, ...STAMPS].map(a => loadImageSrc(a.id, a.fallback, false)));
+      renderAssetGrids();
+      renderAll();
+
+      // Attempt to load actual local PNG files sitting beside index.html
+      await Promise.all([...BACKGROUNDS, ...STAMPS].map(async a => {
+        await loadImageSrc(a.id, `./${a.file}`, true);
+      }));
+
+      renderAssetGrids();
+      renderAll();
+    }
+
+    /* ================================================================
+       BUILD SIDEBAR GRIDS
+       ================================================================ */
+    function renderAssetGrids() {
+      // 4 Backgrounds Grid
+      const bgGrid = $('bgGrid');
+      bgGrid.innerHTML = '';
+      BACKGROUNDS.forEach(bg => {
+        const cache = assetCache[bg.id];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bg-thumb' + (state.bgId === bg.id ? ' active' : '');
+        btn.innerHTML = `
+          <img src="${cache.src}" alt="${bg.label}" />
+          <div class="bg-thumb-meta">
+            <span>${bg.label}</span>
+            <span class="status-dot ${cache.loaded ? 'loaded' : ''}" title="${cache.loaded ? 'PNG loaded' : 'Placeholder active'}"></span>
+          </div>`;
+        btn.addEventListener('click', () => {
+          state.bgId = bg.id;
+          renderAssetGrids();
+          renderFront();
+        });
+        bgGrid.appendChild(btn);
+      });
+
+      const customCache = assetCache.custom || {
+        src: makeBgFallback('Custom Image', 'Upload a background', '#1e3a8a', '#0f172a', '#38bdf8'),
+        loaded: false
+      };
+      const customBtn = document.createElement('button');
+      customBtn.type = 'button';
+      customBtn.className = 'bg-thumb' + (state.bgId === 'custom' ? ' active' : '');
+      customBtn.innerHTML = `
+        <img src="${customCache.src}" alt="Custom background" />
+        <div class="bg-thumb-meta">
+          <span>${customCache.loaded ? 'Custom image' : 'Upload custom'}</span>
+          <span class="status-dot ${customCache.loaded ? 'loaded' : ''}" title="Upload an image from your device"></span>
+        </div>`;
+      customBtn.addEventListener('click', () => $('customBgInput').click());
+      bgGrid.appendChild(customBtn);
+
+      // 3 Stamps Feed Grid
+      const stGrid = $('stampFeedGrid');
+      stGrid.innerHTML = '';
+      STAMPS.forEach(st => {
+        const cache = assetCache[st.id];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'stamp-card-btn';
+        btn.title = `Add ${st.file}`;
+        btn.innerHTML = `
+          <img src="${cache.src}" alt="${st.label}" />
+          <span><span class="status-dot ${cache.loaded ? 'loaded' : ''}" style="margin-right:4px;"></span>${st.file}</span>`;
+        btn.addEventListener('click', () => addStamp(st.id));
+        stGrid.appendChild(btn);
+      });
+    }
+
+    $('customBgInput').addEventListener('change', async e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+          showToast('Please choose a valid image file.');
+          e.target.value = '';
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = async () => {
+          if (typeof reader.result !== 'string') {
+            showToast('Could not read that image. Please try another file.');
+            return;
+          }
+          const loaded = await loadImageSrc('custom', reader.result, true);
+          if (!loaded) {
+            showToast('Could not load that image. Please try another file.');
+            return;
+          }
+          state.bgId = 'custom';
+          state.bgZoom = 1;
+          state.bgPanX = 0;
+          state.bgPanY = 0;
+          $('bgZoom').value = '1';
+          $('valBgZoom').textContent = '1.00×';
+          $('bgPanX').value = '0';
+          $('valBgPanX').textContent = '0%';
+          $('bgPanY').value = '0';
+          $('valBgPanY').textContent = '0%';
+          renderAssetGrids();
+          renderFront();
+          showToast('Custom background added.');
+        };
+        reader.onerror = () => showToast('Could not read that image. Please try another file.');
+        reader.readAsDataURL(file);
+        e.target.value = '';
+    });
+
+    /* ================================================================
+       RENDER PREVIEW
+       ================================================================ */
+    function renderFront() {
+      const bg = assetCache[state.bgId];
+      frontBgImg.src = bg ? bg.src : '';
+      frontBgImg.style.transform = `translate(calc(-50% + ${state.bgPanX}%), calc(-50% + ${state.bgPanY}%)) scale(${state.bgZoom})`;
+      frontBgImg.style.filter = `blur(${state.frontBlur}px)`;
+
+      frontOverlay.style.display = 'flex';
+      frontOverlay.className = 'front-overlay has-shadow';
+      frontOverlay.style.top = `${state.frontY}%`;
+      frontOverlay.style.transform = 'translateY(-50%)';
+      frontHeadlineEl.textContent = FRONT_GREETING;
+      frontHeadlineEl.style.fontSize = '58px';
+      frontHeadlineEl.style.fontFamily = "'Playfair Display', Georgia, serif";
+      frontHeadlineEl.style.color = '#ffffff';
+      frontSubtitleEl.textContent = FRONT_SUBTITLE;
+      frontSubtitleEl.style.color = '#ffffff';
+      frontScrim.style.background = `radial-gradient(ellipse at 50% ${state.frontY}%, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0) 52%)`;
+      frontScrim.style.opacity = '1';
+    }
+
+    function renderStyle() {
+      showcase.className = `showcase backdrop-${state.backdrop}${state.showSnow ? '' : ' no-snow'}`;
+      backCard.className = `postcard back-card border-${state.border}`;
+      backPaper.className = `back-paper paper-${state.paper}`;
+      pinBoxes.style.display = state.showPins ? 'flex' : 'none';
+    }
+
+    function renderText() {
+      postcardKicker.textContent = state.kicker;
+      postcardTitle.textContent = state.postcardTitle;
+      postcardTitle.style.fontSize = state.postcardSize + 'px';
+      postcardTagline.textContent = state.postcardTagline;
+      displayFrom.textContent = state.from;
+      displayTo.textContent = state.to;
+      displayMessage.textContent = state.message;
+      displayMessage.style.fontFamily = state.messageFont;
+      displayMessage.style.fontSize = state.msgSize + 'px';
+    }
+
+    function renderStamps() {
+      stampsLayer.innerHTML = '';
+      stampZoneGuide.style.opacity = state.placedStamps.length ? '0.35' : '1';
+
+      state.placedStamps.forEach(st => {
+        const cache = assetCache[st.assetId];
+        const el = document.createElement('div');
+        const isSel = st.uid === state.selectedUid;
+        el.className = 'stamp-item' + (isSel ? ' selected' : '') + (st.y < 52 ? ' toolbar-below' : '');
+        el.dataset.uid = st.uid;
+        el.style.left = st.x + 'px';
+        el.style.top = st.y + 'px';
+        el.style.width = st.w + 'px';
+        el.style.transform = `rotate(${st.rot}deg)`;
+
+        el.innerHTML = `
+          <div class="stamp-toolbar">
+            <button class="st-btn" data-act="rotL" title="Rotate Left">↺</button>
+            <button class="st-btn" data-act="rotR" title="Rotate Right">↻</button>
+            <button class="st-btn" data-act="smaller" title="Smaller">−</button>
+            <button class="st-btn" data-act="bigger" title="Bigger">+</button>
+            <button class="st-btn del" data-act="del" title="Remove">×</button>
+          </div>
+          <img src="${cache.src}" alt="${st.assetId}" draggable="false" />
+          <div class="stamp-resize-handle" data-resize="1" title="Drag to resize">⤢</div>
+        `;
+
+        // Toolbar buttons
+        el.querySelectorAll('.st-btn').forEach(btn => {
+          btn.addEventListener('pointerdown', ev => ev.stopPropagation());
+          btn.addEventListener('click', ev => {
+            ev.stopPropagation();
+            const act = btn.dataset.act;
+            if (act === 'rotL') st.rot = Math.max(-35, st.rot - 4);
+            if (act === 'rotR') st.rot = Math.min(35, st.rot + 4);
+            if (act === 'smaller') st.w = Math.max(60, st.w - 14);
+            if (act === 'bigger') st.w = Math.min(260, st.w + 14);
+            if (act === 'del') {
+              state.placedStamps = state.placedStamps.filter(item => item.uid !== st.uid);
+              state.selectedUid = null;
+            }
+            renderStamps();
+            syncSelectedStampUI();
+          });
+        });
+
+        // Drag or Resize
+        el.addEventListener('pointerdown', ev => {
+          ev.stopPropagation();
+          const isResize = ev.target.dataset.resize === '1';
+          state.selectedUid = st.uid;
+          // Bring to front visually
+          const idx = state.placedStamps.findIndex(x => x.uid === st.uid);
+          if (idx > -1) {
+            const [item] = state.placedStamps.splice(idx, 1);
+            state.placedStamps.push(item);
+          }
+
+          const startX = ev.clientX;
+          const startY = ev.clientY;
+          const origX = st.x;
+          const origY = st.y;
+          const origW = st.w;
+          const scale = state.previewScale || 1;
+
+          el.setPointerCapture(ev.pointerId);
+          renderStamps();
+          syncSelectedStampUI();
+
+          const onMove = moveEv => {
+            const dx = (moveEv.clientX - startX) / scale;
+            const dy = (moveEv.clientY - startY) / scale;
+            if (isResize) {
+              st.w = Math.round(Math.max(60, Math.min(260, origW + dx)));
+            } else {
+              st.x = Math.round(Math.max(-10, Math.min(752 - st.w, origX + dx)));
+              st.y = Math.round(Math.max(-10, Math.min(480 - 60, origY + dy)));
+            }
+            // Fast direct DOM update during drag
+            const liveEl = stampsLayer.querySelector(`[data-uid="${st.uid}"]`);
+            if (liveEl) {
+              liveEl.style.left = st.x + 'px';
+              liveEl.style.top = st.y + 'px';
+              liveEl.style.width = st.w + 'px';
+              liveEl.classList.toggle('toolbar-below', st.y < 52);
+            }
+            syncSelectedStampUI();
+          };
+
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+
+        stampsLayer.appendChild(el);
+      });
+
+      syncSelectedStampUI();
+    }
+
+    function syncSelectedStampUI() {
+      const sel = state.placedStamps.find(s => s.uid === state.selectedUid);
+      const sizeSlider = $('stampSizeSlider');
+      const rotSlider = $('stampRotSlider');
+      const dupBtn = $('duplicateStampBtn');
+      const delBtn = $('deleteStampBtn');
+      const label = $('selectedStampLabel');
+
+      if (!sel) {
+        label.textContent = 'Click a stamp on card';
+        sizeSlider.disabled = true;
+        rotSlider.disabled = true;
+        dupBtn.disabled = true;
+        delBtn.disabled = true;
+        $('stampSizePresets').querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
+        return;
+      }
+
+      label.textContent = `${sel.assetId}.png`;
+      sizeSlider.disabled = false;
+      rotSlider.disabled = false;
+      dupBtn.disabled = false;
+      delBtn.disabled = false;
+      sizeSlider.value = sel.w;
+      rotSlider.value = sel.rot;
+      $('valStampSize').textContent = `${Math.round(sel.w)}px`;
+      $('valStampRot').textContent = `${sel.rot}°`;
+    }
+
+    function addStamp(assetId) {
+      if (state.placedStamps.length >= 6) {
+        showToast('Max 6 stamps on postcard — remove one first');
+        return;
+      }
+      const offset = (state.placedStamps.length % 4) * 26;
+      const newStamp = {
+        uid: state.nextUid++,
+        assetId,
+        x: Math.min(600, 445 + offset),
+        y: Math.min(180, 26 + offset * 0.6),
+        w: Number($('resizeAllSlider').value) || 120,
+        rot: Math.round((Math.random() - 0.5) * 14)
+      };
+      state.placedStamps.push(newStamp);
+      state.selectedUid = newStamp.uid;
+      renderStamps();
+      showToast(`Added ${assetId}.png — drag or resize!`);
+    }
+
+    function renderAll() {
+      renderFront();
+      renderStyle();
+      renderText();
+      renderStamps();
+      updateScale();
+    }
+
+    // Deselect stamp on outside click inside back card
+    backCard.addEventListener('pointerdown', () => {
+      if (state.selectedUid !== null) {
+        state.selectedUid = null;
+        renderStamps();
+      }
+    });
+
+    /* ================================================================
+       RESPONSIVE SCALING FOR PREVIEW STAGE
+       ================================================================ */
+    function updateScale() {
+      const paneW = previewPane.clientWidth - (window.innerWidth < 768 ? 24 : 48);
+      const scale = Math.min(1, Math.max(0.32, paneW / 848));
+      state.previewScale = scale;
+      showcase.style.transform = `scale(${scale})`;
+      const naturalH = showcase.offsetHeight || 1136;
+      stageHeightBox.style.width = `${Math.round(848 * scale)}px`;
+      stageHeightBox.style.height = `${Math.round(naturalH * scale)}px`;
+    }
+
+    new ResizeObserver(updateScale).observe(previewPane);
+    window.addEventListener('resize', updateScale);
+
+    /* ================================================================
+       SIDEBAR EVENT BINDINGS
+       ================================================================ */
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        $(`tab-${btn.dataset.tab}`).classList.add('active');
+      });
+    });
+
+    // Front controls
+    $('bgZoom').addEventListener('input', e => {
+      state.bgZoom = Number(e.target.value);
+      $('valBgZoom').textContent = state.bgZoom.toFixed(2) + '×';
+      renderFront();
+    });
+    $('bgPanX').addEventListener('input', e => {
+      state.bgPanX = Number(e.target.value);
+      $('valBgPanX').textContent = state.bgPanX + '%';
+      renderFront();
+    });
+    $('bgPanY').addEventListener('input', e => {
+      state.bgPanY = Number(e.target.value);
+      $('valBgPanY').textContent = state.bgPanY + '%';
+      renderFront();
+    });
+    $('frontY').addEventListener('input', e => {
+      state.frontY = Number(e.target.value);
+      $('valFrontY').textContent = state.frontY + '%';
+      renderFront();
+    });
+    $('frontBlur').addEventListener('input', e => {
+      state.frontBlur = Number(e.target.value);
+      $('valFrontBlur').textContent = state.frontBlur + 'px';
+      renderFront();
+    });
+
+    // Style controls
+    $('borderBtns').querySelectorAll('.chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $('borderBtns').querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.border = btn.dataset.border;
+        renderStyle();
+      });
+    });
+    $('paperBtns').querySelectorAll('.chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $('paperBtns').querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.paper = btn.dataset.paper;
+        renderStyle();
+      });
+    });
+    $('backdropBtns').querySelectorAll('.chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $('backdropBtns').querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.backdrop = btn.dataset.backdrop;
+        renderStyle();
+      });
+    });
+    $('showSnow').addEventListener('change', e => { state.showSnow = e.target.checked; renderStyle(); });
+    $('showPins').addEventListener('change', e => { state.showPins = e.target.checked; renderStyle(); });
+
+    // Stamp controls
+    $('stampSizeSlider').addEventListener('input', e => {
+      const sel = state.placedStamps.find(s => s.uid === state.selectedUid);
+      if (!sel) return;
+      sel.w = Number(e.target.value);
+      $('valStampSize').textContent = sel.w + 'px';
+      renderStamps();
+    });
+    $('stampRotSlider').addEventListener('input', e => {
+      const sel = state.placedStamps.find(s => s.uid === state.selectedUid);
+      if (!sel) return;
+      sel.rot = Number(e.target.value);
+      $('valStampRot').textContent = sel.rot + '°';
+      renderStamps();
+    });
+    $('stampSizePresets').querySelectorAll('.chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sel = state.placedStamps.find(s => s.uid === state.selectedUid);
+        if (!sel) return;
+        sel.w = Number(btn.dataset.size);
+        renderStamps();
+      });
+    });
+    $('duplicateStampBtn').addEventListener('click', () => {
+      const sel = state.placedStamps.find(s => s.uid === state.selectedUid);
+      if (!sel || state.placedStamps.length >= 6) return;
+      const copy = { ...sel, uid: state.nextUid++, x: Math.min(620, sel.x + 24), y: Math.min(200, sel.y + 18) };
+      state.placedStamps.push(copy);
+      state.selectedUid = copy.uid;
+      renderStamps();
+    });
+    $('deleteStampBtn').addEventListener('click', () => {
+      state.placedStamps = state.placedStamps.filter(s => s.uid !== state.selectedUid);
+      state.selectedUid = null;
+      renderStamps();
+    });
+    $('resizeAllSlider').addEventListener('input', e => {
+      const size = Number(e.target.value);
+      $('valAllSize').textContent = size + 'px';
+      state.placedStamps.forEach(s => { s.w = size; });
+      renderStamps();
+    });
+    $('resetStampsBtn').addEventListener('click', () => {
+      state.placedStamps = [
+        { uid: state.nextUid++, assetId: 's1', x: 422, y: 26, w: 112, rot: -6 },
+        { uid: state.nextUid++, assetId: 's2', x: 528, y: 22, w: 116, rot: 3 },
+        { uid: state.nextUid++, assetId: 's3', x: 632, y: 38, w: 112, rot: 7 }
+      ];
+      state.selectedUid = null;
+      $('resizeAllSlider').value = 114;
+      $('valAllSize').textContent = '114px';
+      renderStamps();
+    });
+    $('clearStampsBtn').addEventListener('click', () => {
+      state.placedStamps = [];
+      state.selectedUid = null;
+      renderStamps();
+    });
+
+    // Text controls
+    $('kickerInput').addEventListener('input', e => { state.kicker = e.target.value; renderText(); });
+    $('postcardTitleInput').addEventListener('input', e => { state.postcardTitle = e.target.value; renderText(); });
+    $('taglineInput').addEventListener('input', e => { state.postcardTagline = e.target.value; renderText(); });
+    $('postcardSize').addEventListener('input', e => {
+      state.postcardSize = Number(e.target.value);
+      $('valPostcardSize').textContent = state.postcardSize + 'px';
+      renderText();
+    });
+    $('fromInput').addEventListener('input', e => { state.from = e.target.value; renderText(); });
+    $('toInput').addEventListener('input', e => { state.to = e.target.value; renderText(); });
+    $('messageInput').addEventListener('input', e => { state.message = e.target.value; renderText(); });
+    $('messageInput').addEventListener('input', () => { $('messagePreset').value = 'custom'; });
+    $('messagePreset').addEventListener('change', e => {
+      if (e.target.value === 'custom') return;
+      state.message = e.target.value;
+      $('messageInput').value = state.message;
+      renderText();
+    });
+    $('messageFont').addEventListener('change', e => { state.messageFont = e.target.value; renderText(); });
+    $('msgSize').addEventListener('input', e => {
+      state.msgSize = Number(e.target.value);
+      $('valMsgSize').textContent = state.msgSize + 'px';
+      renderText();
+    });
+
+    function randomItem(items) {
+      return items[Math.floor(Math.random() * items.length)];
+    }
+
+    function setActiveChip(containerId, dataKey, value) {
+      $(`${containerId}`).querySelectorAll('.chip-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset[dataKey] === value);
+      });
+    }
+
+    function randomizePostcard() {
+      const messages = [
+        'May 2027 bring greener candles, fewer rugs, and big wins with dlicom.',
+        'New year, same diamond hands. Built for 2027 on dlicom.',
+        'Stamps sent, vibes verified on-chain. Happy New Year 2027 from the dlicom fam.',
+        'Less noise, more shipping. Cheers to what dlicom brings in 2027.'
+      ];
+      const availableBackgrounds = BACKGROUNDS.map(bg => bg.id);
+      if (assetCache.custom && assetCache.custom.loaded) availableBackgrounds.push('custom');
+
+      state.bgId = randomItem(availableBackgrounds);
+      state.bgZoom = 1 + Math.random() * 0.65;
+      state.bgPanX = Math.round(Math.random() * 16 - 8);
+      state.bgPanY = Math.round(Math.random() * 16 - 8);
+      state.frontY = Math.round(12 + Math.random() * 76);
+      state.frontBlur = Math.round(Math.random() * 5);
+      state.border = randomItem(['airmail', 'striped', 'gold', 'minimal']);
+      state.paper = randomItem(['cream', 'parchment', 'white']);
+      state.backdrop = randomItem(['navy', 'red', 'emerald', 'slate']);
+      state.showSnow = Math.random() > 0.35;
+      state.showPins = Math.random() > 0.35;
+      state.kicker = randomItem(['DLICOM • SPECIAL EDITION', 'NEW YEAR MAIL', 'BUILT FOR 2027']);
+      state.postcardTitle = randomItem(['POSTCARD', 'HELLO 2027', 'DLICOM MAIL']);
+      state.postcardTagline = randomItem(['Cheers to 2027!', 'A fresh start!', 'Good vibes only!']);
+      state.postcardSize = Math.round(48 + Math.random() * 28);
+      state.from = randomItem(['Sarim', 'dlicom', 'The dlicom fam']);
+      state.to = randomItem(['Eren', '2027', 'You']);
+      state.message = randomItem(messages);
+      state.messageFont = randomItem([
+        "'Caveat', cursive",
+        "'Dancing Script', cursive",
+        "'Playfair Display', Georgia, serif",
+        "'Plus Jakarta Sans', sans-serif"
+      ]);
+      state.msgSize = Math.round(20 + Math.random() * 12);
+      state.placedStamps = STAMPS.map((stamp, index) => ({
+        uid: state.nextUid++,
+        assetId: stamp.id,
+        x: 424 + index * 104 + Math.round(Math.random() * 24 - 12),
+        y: 18 + Math.round(Math.random() * 55),
+        w: 94 + Math.round(Math.random() * 36),
+        rot: Math.round(Math.random() * 24 - 12)
+      }));
+      state.selectedUid = null;
+
+      $('bgZoom').value = state.bgZoom;
+      $('valBgZoom').textContent = state.bgZoom.toFixed(2) + '×';
+      $('bgPanX').value = state.bgPanX;
+      $('valBgPanX').textContent = state.bgPanX + '%';
+      $('bgPanY').value = state.bgPanY;
+      $('valBgPanY').textContent = state.bgPanY + '%';
+      $('frontY').value = state.frontY;
+      $('valFrontY').textContent = state.frontY + '%';
+      $('frontBlur').value = state.frontBlur;
+      $('valFrontBlur').textContent = state.frontBlur + 'px';
+
+      $('showSnow').checked = state.showSnow;
+      $('showPins').checked = state.showPins;
+      setActiveChip('borderBtns', 'border', state.border);
+      setActiveChip('paperBtns', 'paper', state.paper);
+      setActiveChip('backdropBtns', 'backdrop', state.backdrop);
+      $('kickerInput').value = state.kicker;
+      $('postcardTitleInput').value = state.postcardTitle;
+      $('taglineInput').value = state.postcardTagline;
+      $('postcardSize').value = state.postcardSize;
+      $('valPostcardSize').textContent = state.postcardSize + 'px';
+      $('fromInput').value = state.from;
+      $('toInput').value = state.to;
+      $('messageInput').value = state.message;
+      $('messagePreset').value = state.message;
+      $('messageFont').value = state.messageFont;
+      $('msgSize').value = state.msgSize;
+      $('valMsgSize').textContent = state.msgSize + 'px';
+
+      renderAssetGrids();
+      renderAll();
+      showToast('Random postcard created!');
+    }
+
+    $('randomizeBtn').addEventListener('click', randomizePostcard);
+
+    /* ================================================================
+       HIGH-RES 2× HTML5 CANVAS PNG EXPORTER
+       ================================================================ */
+    function roundRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+      const paragraphs = String(text || '').split('\n');
+      let lineNum = 0;
+      for (const para of paragraphs) {
+        const words = para.split(/\s+/);
+        let line = '';
+        for (let i = 0; i < words.length; i++) {
+          const test = line ? line + ' ' + words[i] : words[i];
+          if (ctx.measureText(test).width > maxWidth && line) {
+            ctx.fillText(line, x, y + lineNum * lineHeight);
+            lineNum++;
+            if (maxLines && lineNum >= maxLines) return;
+            line = words[i];
+          } else {
+            line = test;
+          }
+        }
+        ctx.fillText(line, x, y + lineNum * lineHeight);
+        lineNum++;
+        if (maxLines && lineNum >= maxLines) return;
+      }
+    }
+
+    function drawFrontToCtx(ctx, ox, oy) {
+      const W = 780, H = 520, B = 10;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.35)';
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 12;
+      roundRectPath(ctx, ox, oy, W, H, 6);
+      ctx.fillStyle = '#fdfbf7';
+      ctx.fill();
+      ctx.restore();
+
+      const ix = ox + B, iy = oy + B, iw = W - B * 2, ih = H - B * 2;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(ix, iy, iw, ih);
+      ctx.clip();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(ix, iy, iw, ih);
+
+      const bgCache = assetCache[state.bgId];
+      if (bgCache && bgCache.imgEl) {
+        const img = bgCache.imgEl;
+        const imgRatio = img.naturalWidth / img.naturalHeight || 1.5;
+        const boxRatio = iw / ih;
+        let dw, dh;
+        if (imgRatio > boxRatio) {
+          dh = ih;
+          dw = ih * imgRatio;
+        } else {
+          dw = iw;
+          dh = iw / imgRatio;
+        }
+        dw *= state.bgZoom;
+        dh *= state.bgZoom;
+        const dx = ix + (iw - dw) / 2 + (state.bgPanX / 100) * iw;
+        const dy = iy + (ih - dh) / 2 + (state.bgPanY / 100) * ih;
+        ctx.save();
+        ctx.filter = state.frontBlur ? `blur(${state.frontBlur}px)` : 'none';
+        ctx.drawImage(img, dx, dy, dw, dh);
+        ctx.restore();
+      }
+
+      const textY = iy + ih * state.frontY / 100;
+      const grad = ctx.createRadialGradient(ix + iw / 2, textY, 20, ix + iw / 2, textY, iw * 0.48);
+      grad.addColorStop(0, 'rgba(0,0,0,0.38)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(ix, iy, iw, ih);
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = 'rgba(0,0,0,0.55)';
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 4;
+      ctx.font = `800 58px 'Playfair Display', Georgia, serif`;
+      const groupHeight = 58 * 1.04 + 8 + 18;
+      const baseY = textY - groupHeight / 2;
+      ctx.fillText(FRONT_GREETING, ix + iw / 2, baseY, iw - 56);
+      ctx.shadowBlur = 8;
+      ctx.font = `700 16px 'Plus Jakarta Sans', sans-serif`;
+      ctx.fillText(FRONT_SUBTITLE, ix + iw / 2, baseY + 58 * 1.04 + 8, iw - 56);
+      ctx.restore();
+    }
+
+    function drawStripePattern(ctx, ox, oy, W, H, stops, tile) {
+      ctx.save();
+      roundRectPath(ctx, ox, oy, W, H, 6);
+      ctx.clip();
+      ctx.translate(ox, oy);
+      ctx.rotate(-Math.PI / 4);
+      for (let pos = -H * 1.5; pos < W + H * 1.5; pos += tile) {
+        stops.forEach(([start, end, col]) => {
+          ctx.fillStyle = col;
+          ctx.fillRect(pos + start, -W, end - start, W * 3);
+        });
+      }
+      ctx.restore();
+    }
+
+    function drawBackToCtx(ctx, ox, oy) {
+      const W = 780, H = 520;
+      const B = state.border === 'minimal' ? 10 : 14;
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.35)';
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 12;
+      roundRectPath(ctx, ox, oy, W, H, 6);
+      ctx.fillStyle = '#fdfbf7';
+      ctx.fill();
+      ctx.restore();
+
+      if (state.border === 'airmail') {
+        drawStripePattern(ctx, ox, oy, W, H, [[0,16,'#dc2626'],[16,28,'#fdfbf7'],[28,44,'#1d4ed8'],[44,56,'#fdfbf7']], 56);
+      } else if (state.border === 'striped') {
+        drawStripePattern(ctx, ox, oy, W, H, [[0,18,'#e11d48'],[18,36,'#fef3c7']], 36);
+      } else if (state.border === 'gold') {
+        const gg = ctx.createLinearGradient(ox, oy, ox + W, oy + H);
+        gg.addColorStop(0, '#b45309'); gg.addColorStop(0.35, '#f59e0b');
+        gg.addColorStop(0.55, '#fde68a'); gg.addColorStop(1, '#b45309');
+        roundRectPath(ctx, ox, oy, W, H, 6);
+        ctx.fillStyle = gg;
+        ctx.fill();
+      } else {
+        roundRectPath(ctx, ox, oy, W, H, 6);
+        ctx.fillStyle = '#fdfbf7';
+        ctx.fill();
+      }
+
+      const px = ox + B, py = oy + B, pw = W - B * 2, ph = H - B * 2;
+      ctx.save();
+      roundRectPath(ctx, px, py, pw, ph, 3);
+      ctx.clip();
+
+      ctx.fillStyle = state.paper === 'parchment' ? '#eadbc1' : state.paper === 'white' ? '#ffffff' : '#fbf5e9';
+      ctx.fillRect(px, py, pw, ph);
+
+      // Left subtle paper speckles
+      if (state.paper !== 'white') {
+        ctx.fillStyle = state.paper === 'parchment' ? 'rgba(110,74,34,0.1)' : 'rgba(139,108,66,0.06)';
+        for (let sx = 12; sx < pw; sx += 26) {
+          for (let sy = 12; sy < ph; sy += 26) {
+            ctx.beginPath();
+            ctx.arc(px + sx, py + sy, 1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      if (state.border === 'gold') {
+        ctx.strokeStyle = 'rgba(180,83,9,0.45)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px + 1, py + 1, pw - 2, ph - 2);
+      } else if (state.border === 'minimal') {
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px + 1, py + 1, pw - 2, ph - 2);
+      }
+
+      const padX = px + 28, padY = py + 20;
+
+      // Postmark subtle graphic
+      ctx.save();
+      ctx.globalAlpha = 0.36;
+      ctx.translate(px + 412, py + 52);
+      ctx.rotate(-8 * Math.PI / 180);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(0, 0, 23, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#334155';
+      ctx.textAlign = 'center';
+      ctx.font = '700 6.5px "Space Mono", monospace';
+      ctx.fillText('DLICOM', 0, -2);
+      ctx.fillText('2027', 0, 7);
+      for (let w = 0; w < 4; w++) {
+        const wy = -12 + w * 8;
+        ctx.beginPath();
+        ctx.moveTo(28, wy);
+        ctx.quadraticCurveTo(44, wy - 6, 60, wy);
+        ctx.quadraticCurveTo(76, wy + 6, 92, wy);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 1. TOP ROW HEADING
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '800 11px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(state.kicker.toUpperCase(), padX, padY + 8, 390);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.font = `800 ${state.postcardSize}px "Playfair Display", Georgia, serif`;
+      ctx.fillText(state.postcardTitle, padX, padY + 25, 392);
+
+      const tagY = padY + 26 + state.postcardSize;
+      ctx.fillStyle = '#b91c1c';
+      ctx.font = '700 26px "Caveat", cursive';
+      ctx.fillText(state.postcardTagline, padX, tagY, 390);
+
+      if (state.showPins) {
+        for (let i = 0; i < 6; i++) {
+          const bx = padX + i * 31, by = tagY + 34;
+          ctx.fillStyle = 'rgba(255,255,255,0.45)';
+          ctx.strokeStyle = 'rgba(51,65,85,0.55)';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(bx, by, 24, 28);
+          ctx.strokeRect(bx, by, 24, 28);
+        }
+      }
+
+      // 2. DIVIDER
+      const divY = padY + 198;
+      const dg = ctx.createLinearGradient(padX, 0, px + pw - 28, 0);
+      dg.addColorStop(0, 'rgba(30,41,59,0.08)');
+      dg.addColorStop(0.5, 'rgba(30,41,59,0.34)');
+      dg.addColorStop(1, 'rgba(30,41,59,0.08)');
+      ctx.fillStyle = dg;
+      ctx.fillRect(padX, divY, pw - 56, 2);
+
+      // 3. FROM / TO
+      const ftY = divY + 16;
+      const halfW = (pw - 56 - 28) / 2;
+      const drawField = (label, value, fx) => {
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = '#475569';
+        ctx.font = '700 12.5px "Space Mono", monospace';
+        ctx.fillText(label, fx, ftY + 26);
+        const lw = ctx.measureText(label).width + 10;
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 30px "Caveat", cursive';
+        ctx.fillText(value, fx + lw, ftY + 26, halfW - lw);
+        ctx.fillStyle = 'rgba(51,65,85,0.45)';
+        ctx.fillRect(fx, ftY + 32, halfW, 1.8);
+      };
+      drawField('FROM:', state.from, padX);
+      drawField('TO:', state.to, padX + halfW + 28);
+
+      // 4. SPECIAL MESSAGE ON RULED LINES
+      const msgTop = ftY + 48;
+      const lineH = 36;
+      const availH = py + ph - 18 - msgTop;
+      const lineCount = Math.max(3, Math.floor(availH / lineH));
+      for (let i = 1; i <= lineCount; i++) {
+        ctx.fillStyle = 'rgba(51,65,85,0.28)';
+        ctx.fillRect(padX, msgTop + i * lineH - 1.5, pw - 56, 1.5);
+      }
+
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#1e293b';
+      ctx.font = `700 ${state.msgSize}px ${state.messageFont}`;
+      drawWrappedText(ctx, state.message, padX + 2, msgTop + lineH - 8, pw - 60, lineH, lineCount);
+
+      // 5. STAMPS LAYER
+      state.placedStamps.forEach(st => {
+        const cache = assetCache[st.assetId];
+        if (!cache || !cache.imgEl) return;
+        const w = st.w;
+        const h = w * (cache.aspect || 1.24);
+        ctx.save();
+        ctx.translate(px + st.x + w / 2, py + st.y + h / 2);
+        ctx.rotate(st.rot * Math.PI / 180);
+        ctx.shadowColor = 'rgba(0,0,0,0.26)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 5;
+        ctx.drawImage(cache.imgEl, -w / 2, -h / 2, w, h);
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    function drawShowcaseBackdrop(ctx, W, H) {
+      let g;
+      if (state.backdrop === 'red') {
+        g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, '#b91c1c'); g.addColorStop(0.55, '#dc2626'); g.addColorStop(1, '#991b1b');
+      } else if (state.backdrop === 'emerald') {
+        g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, '#064e3b'); g.addColorStop(0.55, '#0f5132'); g.addColorStop(1, '#022c22');
+      } else if (state.backdrop === 'slate') {
+        g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, '#e2e8f0'); g.addColorStop(1, '#cbd5e1');
+      } else {
+        g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, '#0d1b3e'); g.addColorStop(0.55, '#0b1224'); g.addColorStop(1, '#162447');
+      }
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      if (state.showSnow) {
+        ctx.fillStyle = 'rgba(255,255,255,0.68)';
+        const dots = [[40,60,2],[160,140,2.5],[290,45,1.8],[420,210,2.2],[580,90,1.6],[720,180,2.8],[120,320,2],[780,380,2.4],[60,510,1.8],[740,610,2.2],[230,760,1.6],[660,840,2.6],[140,980,2],[510,1070,2.4]];
+        dots.forEach(([x, y, r]) => {
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+    }
+
+    async function exportPng(mode) {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+      const SCALE = 2;
+      let W = 780, H = 520;
+      if (mode === 'showcase') { W = 848; H = 1136; }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = W * SCALE;
+      canvas.height = H * SCALE;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(SCALE, SCALE);
+
+      if (mode === 'showcase') {
+        drawShowcaseBackdrop(ctx, W, H);
+        drawFrontToCtx(ctx, 34, 34);
+        drawBackToCtx(ctx, 34, 34 + 520 + 28);
+      } else if (mode === 'front') {
+        drawFrontToCtx(ctx, 0, 0);
+      } else {
+        drawBackToCtx(ctx, 0, 0);
+      }
+
+      try {
+        const url = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.download = `dlicom-new-year-2027-${mode}.png`;
+        a.href = url;
+        a.click();
+        showToast(`Downloaded ${a.download}!`);
+      } catch (err) {
+        showToast('Export was blocked. Reopen this page using Live Server and retry.');
+      }
+    }
+
+    $('exportShowcaseBtn').addEventListener('click', () => exportPng('showcase'));
+    $('exportFrontBtn').addEventListener('click', () => exportPng('front'));
+    $('exportBackBtn').addEventListener('click', () => exportPng('back'));
+
+    // Boot
+    initAssets();
+  </script>
+</body>
+</html>
